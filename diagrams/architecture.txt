@@ -1,0 +1,162 @@
+# ASCII Architecture Diagram
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                         GLOBAL USERS WORLDWIDE                        │
+└──────────────────────────────┬──────────────────────────────────────────┘
+                               │
+                               │ DNS Query
+                               ▼
+         ┌─────────────────────────────────────────────────────┐
+         │                AWS Route53                         │
+         │  (Latency-based Routing + Failover)              │
+         └──────────────┬──────────────────────────────────────┘
+                        │
+          ┌─────────────┴──────────────┐
+          ▼                          ▼
+┌────────────────────┐      ┌─────────────────────────┐
+│  CloudFront CDN    │      │  Direct DNS Resolution │
+│  (400+ Edge       │      │  (Regional Endpoints)  │
+│   Locations)      │      └───────────┬───────────┘
+└────────┬──────────┘                  │
+         │                             │
+         │  Cache Miss /               │
+         │  Dynamic Request            │
+    ┌────┴────┐                ┌──────┴──────┐
+    ▼         ▼                ▼             ▼
+┌────────┐  ┌────────┐   ┌──────────────┐ ┌──────────────┐
+│  US    │  │Europe  │   │   us.        │ │  europe.     │
+│Origin  │  │Origin  │   │yourdomain.com│ │yourdomain.com│
+│        │  │        │   └──────┬───────┘ └──────┬───────┘
+└───┬────┘  └───┬────┘          │               │
+    │           │                 │               │
+    │           │                 ▼               ▼
+    │           │         ┌────────────┐  ┌────────────┐
+    │           │         │  US Region  │  │Europe Region│
+    │           │         │ (us-east-1) │  │(eu-central) │
+    │           │         └──────┬─────┘  └──────┬─────┘
+    │           │                │                │
+    │           │         ┌──────┴─────┐  ┌──────┴─────┐
+    │           │         ▼            ▼  ▼            ▼
+    │           │    ┌──────────┐  ┌──────────┐ ┌──────────┐
+    │           │    │Public AZ1│  │Public AZ2│ │Public AZ3│
+    │           │    └────┬─────┘  └────┬─────┘ └────┬─────┘
+    │           │         │            │            │
+    │           │         ▼            ▼            ▼
+    │           │    ┌───────────────────────────────┐
+    │           │    │    Application Load Balancer  │
+    │           │    │    (HTTP/HTTPS Termination) │
+    │           │    └─────────────────┬───────────┘
+    │           │                      │
+    │           │         ┌────────────┴────────────┐
+    │           │         ▼                         ▼
+    │           │    ┌──────────────┐        ┌──────────────┐
+    │           │    │Private AZ1  │        │Private AZ2  │
+    │           │    └──────┬──────┘        └──────┬──────┘
+    │           │           │                       │
+    │           │           ▼                       ▼
+    │           │    ┌──────────────────────────────┐
+    │           │    │    Auto Scaling Group        │
+    │           │    │    (2-10 Instances)         │
+    │           │    └─────────────────┬──────────┘
+    │           │                      │
+    │           │    ┌─────────────────┴──────────────────┐
+    │           │    ▼                                  ▼
+    │           │ ┌─────────┐  ┌─────────┐  ┌─────────┐
+    │           │ │ EC2 #1  │  │ EC2 #2  │  │ EC2 #3  │
+    │           │ │(t3.med) │  │(t3.med) │  │(t3.med) │
+    │           │ └────┬────┘  └────┬────┘  └────┬────┘
+    │           │      │            │            │
+    │           │      └────────────┴────────────┘
+    │           │                    │
+    │           │                    ▼
+    │           │           ┌──────────────────┐
+    │           │           │  EC2 Instance   │
+    │           │           │  ┌────────────┐  │
+    │           │           │  │ Amazon    │  │
+    │           │           │  │ Linux 2   │  │
+    │           │           │  │ + Apache  │  │
+    │           │           │  │ + PHP     │  │
+    │           │           │  └────────────┘  │
+    │           │           └─────────┬────────┘
+    │           │                     │
+    │           │                     ▼
+    │           │           ┌──────────────────┐
+    │           │           │ Application      │
+    │           │           └──────────────────┘
+    │           │
+    │           │         (Europe Region - Similar Structure)
+    │           │
+    │           │
+    └───────────┴──────────┐
+                         ▼
+         ┌─────────────────────────────────────────┐
+         │      VPC Peering Connection          │
+         │   (Encrypted, Low Latency Link)      │
+         │                                     │
+         │  US VPC (10.0.0.0/16) ←──────→    │
+         │  EU VPC (10.1.0.0/16)             │
+         └─────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                        GLOBAL SERVICES                               │
+│                                                                     │
+│  ┌──────────────┐  ┌─────────────┐  ┌─────────────┐  ┌────────┐ │
+│  │   Route53    │  │ CloudWatch  │  │  CloudTrail │  │  SNS   │ │
+│  │  (DNS & HC)  │  │ (Metrics &  │  │ (Audit Log) │  │(Alerts)│ │
+│  │              │  │   Logs)     │  │             │  │        │ │
+│  └──────────────┘  └─────────────┘  └─────────────┘  └────────┘ │
+│                                                                     │
+│  ┌──────────────┐  ┌─────────────┐  ┌─────────────┐             │
+│  │      S3     │  │    KMS      │  │    SSM      │             │
+│  │   (State)   │  │(Encryption) │  │ (Access)    │             │
+│  │              │  │             │  │             │             │
+│  └──────────────┘  └─────────────┘  └─────────────┘             │
+└─────────────────────────────────────────────────────────────────────────┘
+
+LEGEND:
+─────────
+▶  Traffic Flow
+⬡  Encrypted Connection
+☁  Cloud Service
+⚙️  Auto-scaling Component
+🔒  Security Component
+📊  Monitoring/Logging Component
+
+DATA FLOW:
+───────────
+1. User makes request to domain
+2. Route53 routes to nearest healthy region (or CloudFront)
+3. CloudFront serves from cache or routes to origin
+4. Load balancer distributes to healthy instances
+5. Auto Scaling adjusts capacity based on load
+6. Logs and metrics sent to CloudWatch
+7. Alerts sent via SNS if thresholds exceeded
+8. Cross-region communication via VPC peering
+
+HIGH AVAILABILITY:
+──────────────────
+✓ Multi-Region Deployment (US + Europe)
+✓ Multi-AZ Deployment (2-3 AZs per region)
+✓ Auto Scaling (automatic instance replacement)
+✓ Load Balancer Health Checks
+✓ Route53 Health Checks
+✓ Automatic Failover
+
+SECURITY:
+─────────
+✓ Public/Private Subnets
+✓ Security Groups (Restrictive)
+✓ IAM Roles (Least Privilege)
+✓ KMS Encryption
+✓ SSL/TLS Termination
+✓ VPC Flow Logs
+✓ No SSH Keys (SSM Access)
+
+SCALING:
+─────────
+✓ Horizontal Scaling (Auto Scaling Groups)
+✓ Vertical Scaling (Instance Type Configuration)
+✓ CDN Scaling (Automatic)
+✓ Target Tracking Scaling
+✓ Scheduled Scaling
+✓ Manual Scaling
