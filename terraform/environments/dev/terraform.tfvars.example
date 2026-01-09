@@ -1,0 +1,55 @@
+# Global Nodes Infrastructure - Terraform Variables Example
+# Copy this file to terraform.tfvars and update with your values
+
+# Project Configuration
+project_name = "global-nodes-infrastructure"
+environment  = "dev"
+
+# Region Configuration
+primary_region = "us-east-1"
+europe_region  = "eu-central-1"
+
+# Domain Configuration
+# Set this to your registered domain name
+domain_name = "yourdomain.com"
+
+# Route53 Configuration
+# Set to true if creating a new hosted zone, false if using existing
+create_route53_zone = true
+# If using existing zone, provide the zone ID
+route53_zone_id = ""
+
+# SSL Certificate
+# Request ACM certificate in us-east-1 and provide the ARN here
+# Required for HTTPS and CloudFront
+certificate_arn = ""
+
+# Instance Configuration
+instance_type = "t3.medium"
+
+# Auto Scaling Configuration
+min_instance_count      = 2
+max_instance_count      = 6
+desired_capacity_us     = 2
+desired_capacity_europe = 2
+
+# Availability Zones
+# Keep these unless you need to change AZs
+availability_zones_us      = ["us-east-1a", "us-east-1b"]
+availability_zones_europe = ["eu-central-1a", "eu-central-1b"]
+
+# SSH Key
+# Optional: EC2 key pair name for SSH access (via Session Manager)
+key_name = ""
+
+# Monitoring & CDN
+enable_monitoring = true
+enable_cdn        = true
+
+# CDN Aliases
+# Optional: List of CNAME aliases for CloudFront
+aliases = ["www.yourdomain.com", "app.yourdomain.com"]
+
+# Alarm Notifications
+# List of email addresses to receive alarm notifications
+alarm_email_endpoints = ["admin@yourdomain.com"]
