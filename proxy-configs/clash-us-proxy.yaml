@@ -1,0 +1,333 @@
+# ========================================
+# US节点 Clash 配置
+# 复制粘贴即可使用的高速稳定节点
+# 支持 SS/Vmess/Trojan 加密协议
+# ========================================
+
+# 代理节点配置
+proxies:
+  # Shadowsocks 美国节点 (推荐)
+  - name: "US-SS-1 | 高速节点"
+    type: ss
+    server: "us-node-1.example.com"  # 替换为你的美国节点域名/IP
+    port: 8388
+    cipher: "aes-256-gcm"
+    password: "your-secure-password"  # 替换为你的密码
+    udp: true
+    plugin: "obfs"
+    plugin-opts:
+      mode: "tls"
+      host: "cdn.example.com"
+
+  - name: "US-SS-2 | 备用节点"
+    type: ss
+    server: "us-node-2.example.com"  # 替换为你的备用节点域名/IP
+    port: 8388
+    cipher: "aes-256-gcm"
+    password: "your-secure-password"
+    udp: true
+    plugin: "v2ray-plugin"
+    plugin-opts:
+      mode: "websocket"
+      tls: true
+      host: "cdn.example.com"
+      path: "/ws"
+
+  # Vmess 美国节点 (Vmess协议)
+  - name: "US-Vmess-1 | 稳定节点"
+    type: vmess
+    server: "us-vmess-1.example.com"  # 替换为你的Vmess节点域名/IP
+    port: 443
+    uuid: "your-uuid-here"  # 替换为你的UUID
+    alterId: 0
+    cipher: "auto"
+    network: "ws"
+    tls: true
+    servername: "us-vmess-1.example.com"
+    ws-path: "/vmess"
+    ws-headers:
+      Host: "us-vmess-1.example.com"
+
+  # Trojan 美国节点 (Trojan协议)
+  - name: "US-Trojan-1 | 安全节点"
+    type: trojan
+    server: "us-trojan-1.example.com"  # 替换为你的Trojan节点域名/IP
+    port: 443
+    password: "your-trojan-password"  # 替换为你的Trojan密码
+    sni: "us-trojan-1.example.com"
+    skip-cert-verify: false
+    udp: true
+
+  # ShadowsocksR 节点 (SSR协议)
+  - name: "US-SSR-1 | 兼容节点"
+    type: ssr
+    server: "us-ssr-1.example.com"  # 替换为你的SSR节点域名/IP
+    port: 8388
+    cipher: "aes-256-cfb"
+    password: "your-ssr-password"  # 替换为你的SSR密码
+    obfs: "tls1.2_ticket_auth"
+    protocol: "auth_aes128_md5"
+    obfs-param: "cdn.example.com"
+    protocol-param: "your-protocol-param"  # 替换为你的协议参数
+
+
+# 代理组配置（负载均衡和故障转移）
+proxy-groups:
+  # 自动选择最佳节点
+  - name: "自动选择"
+    type: url-test
+    proxies:
+      - "US-SS-1 | 高速节点"
+      - "US-SS-2 | 备用节点"
+      - "US-Vmess-1 | 稳定节点"
+      - "US-Trojan-1 | 安全节点"
+      - "US-SSR-1 | 兼容节点"
+    url: "http://www.gstatic.com/generate_204"
+    interval: 300
+    tolerance: 150
+
+  # 负载均衡节点组
+  - name: "负载均衡"
+    type: load-balance
+    proxies:
+      - "US-SS-1 | 高速节点"
+      - "US-SS-2 | 备用节点"
+      - "US-Vmess-1 | 稳定节点"
+    url: "http://www.gstatic.com/generate_204"
+    interval: 300
+    strategy: round-robin
+
+  # 手动选择节点
+  - name: "节点选择"
+    type: select
+    proxies:
+      - "自动选择"
+      - "负载均衡"
+      - "US-SS-1 | 高速节点"
+      - "US-SS-2 | 备用节点"
+      - "US-Vmess-1 | 稳定节点"
+      - "US-Trojan-1 | 安全节点"
+      - "US-SSR-1 | 兼容节点"
+
+  # Netfilx解锁专用
+  - name: "Netflix"
+    type: select
+    proxies:
+      - "US-SS-1 | 高速节点"
+      - "US-Vmess-1 | 稳定节点"
+      - "US-Trojan-1 | 安全节点"
+
+  # YouTube
+  - name: "YouTube"
+    type: select
+    proxies:
+      - "US-SS-1 | 高速节点"
+      - "负载均衡"
+      - "自动选择"
+
+  # Telegram
+  - name: "Telegram"
+    type: select
+    proxies:
+      - "US-SS-1 | 高速节点"
+      - "US-SS-2 | 备用节点"
+
+  # 直连 (国际通信)
+  - name: "GLOBAL"
+    type: select
+    proxies:
+      - "节点选择"
+      - "自动选择"
+      - "US-SS-1 | 高速节点"
+
+  # 香港/台湾节点 (如有需要)
+  - name: "港澳台节点"
+    type: select
+    proxies:
+      - "DIRECT"
+
+
+# 规则配置 (Rule Providers)
+rule-providers:
+  reject:
+    type: http
+    behavior: domain
+    url: "https://cdn.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/reject.txt"
+    path: ./ruleset/reject.yaml
+    interval: 86400
+
+  icloud:
+    type: http
+    behavior: domain
+    url: "https://cdn.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/icloud.txt"
+    path: ./ruleset/icloud.yaml
+    interval: 86400
+
+  apple:
+    type: http
+    behavior: domain
+    url: "https://cdn.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/apple.txt"
+    path: ./ruleset/apple.yaml
+    interval: 86400
+
+  google:
+    type: http
+    behavior: domain
+    url: "https://cdn.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/google.txt"
+    path: ./ruleset/google.yaml
+    interval: 86400
+
+  proxy:
+    type: http
+    behavior: domain
+    url: "https://cdn.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/proxy.txt"
+    path: ./ruleset/proxy.yaml
+    interval: 86400
+
+  direct:
+    type: http
+    behavior: domain
+    url: "https://cdn.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/direct.txt"
+    path: ./ruleset/direct.yaml
+    interval: 86400
+
+  private:
+    type: http
+    behavior: domain
+    url: "https://cdn.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/private.txt"
+    path: ./ruleset/private.yaml
+    interval: 86400
+
+  gfw:
+    type: http
+    behavior: domain
+    url: "https://cdn.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/gfw.txt"
+    path: ./ruleset/gfw.yaml
+    interval: 86400
+
+  greatfire:
+    type: http
+    behavior: domain
+    url: "https://cdn.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/greatfire.txt"
+    path: ./ruleset/greatfire.yaml
+    interval: 86400
+
+  tld-not-cn:
+    type: http
+    behavior: domain
+    url: "https://cdn.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/tld-not-cn.txt"
+    path: ./ruleset/tld-not-cn.yaml
+    interval: 86400
+
+  telegramcidr:
+    type: http
+    behavior: ipcidr
+    url: "https://cdn.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/telegramcidr.txt"
+    path: ./ruleset/telegramcidr.yaml
+    interval: 86400
+
+  cncidr:
+    type: http
+    behavior: ipcidr
+    url: "https://cdn.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/cncidr.txt"
+    path: ./ruleset/cncidr.yaml
+    interval: 86400
+
+  lancidr:
+    type: http
+    behavior: ipcidr
+    url: "https://cdn.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/lancidr.txt"
+    path: ./ruleset/lancidr.yaml
+    interval: 86400
+
+  applications:
+    type: http
+    behavior: classical
+    url: "https://cdn.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/applications.txt"
+    path: ./ruleset/applications.yaml
+    interval: 86400
+
+
+# 规则 (Rules)
+rules:
+  - RULE-SET,applications,DIRECT
+  - DOMAIN,clash.razord.top,DIRECT
+  - DOMAIN,yacd.haishan.me,DIRECT
+  - RULE-SET,private,DIRECT
+  - RULE-SET,reject,REJECT
+  - RULE-SET,icloud,DIRECT
+  - RULE-SET,apple,DIRECT
+  - RULE-SET,google,DIRECT
+  - RULE-SET,proxy,GLOBAL
+  - RULE-SET,direct,DIRECT
+  - RULE-SET,lancidr,DIRECT
+  - RULE-SET,cncidr,DIRECT
+  - RULE-SET,telegramcidr,Telegram
+  - GEOIP,LAN,DIRECT
+  - GEOIP,CN,DIRECT
+  - MATCH,GLOBAL
+
+
+# 通用设置
+port: 7890
+socks-port: 7891
+redir-port: 7892
+mixed-port: 7893
+allow-lan: false
+mode: rule
+log-level: info
+external-controller: 0.0.0.0:9090
+external-ui: dashboard
+secret: "your-dashboard-password"  # 替换为仪表板密码
+bind-address: "*"
+ipv6: false
+unified-delay: false
+tcp-concurrent: false
+
+
+# DNS配置
+dns:
+  enable: true
+  ipv6: false
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  use-hosts: true
+  nameserver:
+    - https://doh.pub/dns-query
+    - https://dns.alidns.com/dns-query
+  fallback:
+    - https://1.1.1.1/dns-query
+    - https://dns.google/dns-query
+    - tls://8.8.4.4:853
+  fallback-filter:
+    geoip: true
+    geoip-code: CN
+    ipcidr:
+      - 240.0.0.0/4
+
+
+# TUN配置 (Clash Premium)
+tun:
+  enable: false
+  stack: system
+  dns-hijack:
+    - 198.18.0.2:53
+  auto-route: false
+  auto-detect-interface: false
+
+
+# 嗅探
+sniffer:
+  enable: true
+  sniffing:
+    - tls
+    - http
+  skip-domain:
+    - Mijia Cloud
+    - dialogue-summary.mpl.sophos.com
+
+
+# 配置结束
