@@ -1,0 +1,48 @@
+# Clash Configuration for Global Nodes Infrastructure
+port: 7890
+socks-port: 7891
+allow-lan: true
+mode: Rule
+log-level: info
+external-controller: 127.0.0.1:9090
+
+proxies:
+  - name: "US-Node"
+    type: vless
+    server: us.yourdomain.com
+    port: 443
+    uuid: e72252a1-122e-436e-984e-09a259c771c5
+    udp: true
+    tls: true
+    network: ws
+    ws-opts:
+      path: /ray
+    # skip-cert-verify: true # Set to true if using self-signed certificate
+
+  - name: "Europe-Node"
+    type: vless
+    server: europe.yourdomain.com
+    port: 443
+    uuid: e72252a1-122e-436e-984e-09a259c771c5
+    udp: true
+    tls: true
+    network: ws
+    ws-opts:
+      path: /ray
+
+proxy-groups:
+  - name: "Global-Proxy"
+    type: select
+    proxies:
+      - "US-Node"
+      - "Europe-Node"
+      - DIRECT
+
+rules:
+  - DOMAIN-SUFFIX,google.com,Global-Proxy
+  - DOMAIN-KEYWORD,google,Global-Proxy
+  - DOMAIN-SUFFIX,facebook.com,Global-Proxy
+  - DOMAIN-SUFFIX,twitter.com,Global-Proxy
+  - DOMAIN-SUFFIX,youtube.com,Global-Proxy
+  - GEOIP,CN,DIRECT
+  - MATCH,Global-Proxy
