@@ -16,6 +16,7 @@ This project provides a comprehensive Infrastructure as Code (IaC) solution for 
 - **Comprehensive Monitoring**: CloudWatch metrics, logs, and alerts
 - **Security Best Practices**: IAM roles, KMS encryption, security groups
 - **Disaster Recovery**: Automated backups and failover procedures
+- **Proxy Node Support**: Built-in VLESS+WebSocket proxy nodes for Shadowrocket and Clash with mainland China IP switching
 
 ## Architecture
 
@@ -139,7 +140,25 @@ This project provides a comprehensive Infrastructure as Code (IaC) solution for 
    curl http://<EUROPE_LB_DNS>
    ```
 
-## Documentation
+   ## Proxy Configuration
+
+   This infrastructure automatically sets up VLESS+WebSocket proxy nodes on the EC2 instances. You can find ready-to-use configurations in the `configs/proxy` directory.
+
+   ### Shadowrocket
+   1. Open Shadowrocket.
+   2. Go to `Settings` -> `Config`.
+   3. Tap on `Add Config` and import `configs/proxy/shadowrocket.conf`.
+   4. Or copy the VLESS links from `configs/proxy/proxy-links.txt`.
+
+   ### Clash
+   1. Use the `configs/proxy/clash-config.yaml` file.
+   2. Replace `us.yourdomain.com` and `europe.yourdomain.com` with your actual domain names.
+   3. Import the configuration into your Clash client.
+
+   ### Mainland China IP Switching
+   The provided configurations include GEOIP rules to ensure that traffic to mainland China IPs goes directly (DIRECT), while other traffic goes through the US or Europe nodes.
+
+   ## Documentation
 
 - **[Architecture](docs/ARCHITECTURE.md)**: Detailed architecture documentation including component descriptions, data flow, and design decisions
 - **[Configuration](docs/CONFIGURATION.md)**: Complete configuration guide with prerequisites, variable definitions, and deployment procedures

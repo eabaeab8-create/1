@@ -1,0 +1,7 @@
+VLESS URIs for Shadowrocket and other clients:
+
+US-Node:
+vless://e72252a1-122e-436e-984e-09a259c771c5@us.yourdomain.com:443?encryption=none&security=tls&type=ws&path=/ray#US-Node
+
+Europe-Node:
+vless://e72252a1-122e-436e-984e-09a259c771c5@europe.yourdomain.com:443?encryption=none&security=tls&type=ws&path=/ray#Europe-Node
